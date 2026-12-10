@@ -1,0 +1,92 @@
+name: Compiler l'APK Android
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Produire aussi un APK de publication signé (nécessite les secrets de signature)"
+        type: boolean
+        default: false
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Installer les dépendances
+        run: npm ci
+
+      - name: Vérifier TypeScript et lancer les tests
+        run: |
+          npm run typecheck
+          npm test
+
+      - name: Compiler l'application Web
+        run: npx vite build
+
+      - name: Vérifier le résultat de la compilation (hors ligne, sans CDN)
+        run: npx vitest run tests/build.test.ts
+
+      - name: Synchroniser Capacitor (copie du Web + plugins vers android/)
+        run: npx cap sync android
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Installer le SDK Android
+        uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Compiler l'APK de débogage
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Publier l'APK de débogage
+        uses: actions/upload-artifact@v4
+        with:
+          name: MIRAGE-debug-apk
+          path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+      - name: Préparer la clé de signature
+        if: ${{ github.event.inputs.release == 'true' }}
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then echo "::error::Secrets de signature absents (voir docs/SIGNATURE_ANDROID.md)"; exit 1; fi
+          echo "$KEYSTORE_BASE64" | base64 -d > android/release.keystore
+          {
+            echo "storeFile=release.keystore"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > android/keystore.properties
+
+      - name: Compiler l'APK de publication signé
+        if: ${{ github.event.inputs.release == 'true' }}
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Publier l'APK de publication
+        if: ${{ github.event.inputs.release == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: MIRAGE-release-apk
+          path: android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error

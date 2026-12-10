@@ -1,0 +1,25 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.local
+*.local
+.DS_Store
+*.log
+# Android
+android/.gradle/
+android/build/
+android/app/build/
+android/app/release/
+android/capacitor-cordova-android-plugins/
+android/local.properties
+android/.idea/
+android/app/src/main/assets/public/
+android/app/src/main/assets/capacitor.config.json
+android/app/src/main/assets/capacitor.plugins.json
+android/app/src/main/res/xml/config.xml
+# Clés de signature : ne jamais publier
+*.jks
+*.keystore
+keystore.properties
+android/keystore.properties

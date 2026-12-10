@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">MIRAGE</string>
+    <string name="title_activity_main">MIRAGE</string>
+    <string name="package_name">app.mirage.personalos</string>
+    <string name="custom_url_scheme">app.mirage.personalos</string>
+</resources>

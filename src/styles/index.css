@@ -1,0 +1,79 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Palette MIRAGE : bleu (principal), noir (profondeur), blanc (lisibilité). Valeurs RGB pour Tailwind. */
+:root {
+  --bg: 246 248 252;
+  --surface: 255 255 255;
+  --surface2: 238 242 249;
+  --line: 222 229 241;
+  --ink: 11 18 32;
+  --mute: 91 107 133;
+  --brand: 37 99 235;
+  --brand-soft: 226 236 255;
+  --brand-ink: 255 255 255;
+  --ok: 22 163 74;
+  --warn: 217 119 6;
+  --bad: 220 38 38;
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  --bg: 6 10 19;
+  --surface: 13 20 36;
+  --surface2: 19 28 49;
+  --line: 30 42 68;
+  --ink: 234 240 251;
+  --mute: 142 160 191;
+  --brand: 59 130 246;
+  --brand-soft: 18 33 63;
+  --brand-ink: 255 255 255;
+  --ok: 74 222 128;
+  --warn: 251 191 36;
+  --bad: 248 113 113;
+  color-scheme: dark;
+}
+
+html, body, #root { height: 100%; }
+body {
+  @apply bg-bg text-ink font-sans antialiased;
+  font-size: 16px; /* jamais de police illisible sur mobile */
+  overscroll-behavior-y: none;
+  -webkit-tap-highlight-color: transparent;
+}
+* { scrollbar-width: thin; scrollbar-color: rgb(var(--line)) transparent; }
+input, textarea, select, button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid rgb(var(--brand)); outline-offset: 2px; }
+
+@layer components {
+  .card { @apply bg-surface border border-line rounded-geo; }
+  .card-pad { @apply card p-4; }
+  .input {
+    @apply w-full bg-surface border border-line rounded-geo px-3 py-2.5 text-base text-ink placeholder:text-mute/70
+           focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand;
+    min-height: 44px;
+  }
+  textarea.input { min-height: 96px; resize: vertical; }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-geo font-semibold select-none transition active:scale-[.98]
+           disabled:opacity-50 disabled:pointer-events-none;
+    min-height: 44px; padding: 0 16px;
+  }
+  .label { @apply block text-sm font-semibold text-mute mb-1; }
+  .chip { @apply inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded-[3px] bg-surface2 text-mute; }
+  .section-title { @apply text-xs font-bold uppercase tracking-[.12em] text-mute; }
+  .corner { position: relative; overflow: hidden; }
+  .corner::after {
+    content: ''; position: absolute; top: 0; right: 0; width: 28px; height: 28px;
+    background: rgb(var(--brand)); clip-path: polygon(0 0, 100% 0, 100% 100%); opacity: .9;
+  }
+  .square-bullet::before {
+    content: ''; display: inline-block; width: 6px; height: 6px; background: rgb(var(--brand)); margin-right: 8px; vertical-align: middle;
+  }
+  .pb-safe { padding-bottom: calc(env(safe-area-inset-bottom) + 0.5rem); }
+  .pt-safe { padding-top: env(safe-area-inset-top); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
