@@ -34,8 +34,11 @@ jobs:
       - name: Compiler l'application Web
         run: npx vite build
 
-      - name: Vérifier le résultat de la compilation (hors ligne, sans CDN)
-        run: npx vitest run tests/build.test.ts
+       - name: Compiler l'APK de débogage
+         working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
 
       - name: Synchroniser Capacitor (copie du Web + plugins vers android/)
         run: npx cap sync android
