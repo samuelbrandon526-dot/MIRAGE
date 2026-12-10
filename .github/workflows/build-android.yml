@@ -15,6 +15,7 @@ jobs:
   apk:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+
     steps:
       - uses: actions/checkout@v4
 
@@ -34,13 +35,7 @@ jobs:
       - name: Compiler l'application Web
         run: npx vite build
 
-       - name: Compiler l'APK de débogage
-         working-directory: android
-        run: |
-          chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
-
-      - name: Synchroniser Capacitor (copie du Web + plugins vers android/)
+      - name: Synchroniser Capacitor
         run: npx cap sync android
 
       - uses: actions/setup-java@v4
@@ -49,9 +44,12 @@ jobs:
           java-version: 21
 
       - name: Accepter les licences du SDK Android
-        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true3
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
 
       - uses: gradle/actions/setup-gradle@v4
+
+      - name: Rendre Gradle exécutable
+        run: chmod +x android/gradlew
 
       - name: Compiler l'APK de débogage
         working-directory: android
@@ -65,29 +63,33 @@ jobs:
           if-no-files-found: error
 
       - name: Préparer la clé de signature
-        if: ${{ github.event.inputs.release == 'true' }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.release }}
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          if [ -z "$KEYSTORE_BASE64" ]; then echo "::error::Secrets de signature absents (voir docs/SIGNATURE_ANDROID.md)"; exit 1; fi
-          echo "$KEYSTORE_BASE64" | base64 -d > android/release.keystore
-          {
-            echo "storeFile=release.keystore"
-            echo "storePassword=$KEYSTORE_PASSWORD"
-            echo "keyAlias=$KEY_ALIAS"
-            echo "keyPassword=$KEY_PASSWORD"
-          } > android/keystore.properties
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "::error::Secrets de signature absents (voir docs/SIGNATURE_ANDROID.md)"
+            exit 1
+          fi
+
+          echo "$KEYSTORE_BASE64" | base64 --decode > android/release.keystore
+          cat > android/keystore.properties <<EOF
+          storeFile=release.keystore
+          storePassword=$KEYSTORE_PASSWORD
+          keyAlias=$KEY_ALIAS
+          keyPassword=$KEY_PASSWORD
+          EOF
 
       - name: Compiler l'APK de publication signé
-        if: ${{ github.event.inputs.release == 'true' }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.release }}
         working-directory: android
         run: ./gradlew assembleRelease --no-daemon
 
       - name: Publier l'APK de publication
-        if: ${{ github.event.inputs.release == 'true' }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.release }}
         uses: actions/upload-artifact@v4
         with:
           name: MIRAGE-release-apk
